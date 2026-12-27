@@ -5,6 +5,7 @@ import com.lazydevs.agate.apps.LockerAppKind
 import com.lazydevs.agate.apps.LockerRepository
 import com.lazydevs.agate.core.AgateConnection
 import com.lazydevs.agate.net.Http
+import io.rebble.libpebblecommon.connection.CommonConnectedDevice
 import io.rebble.libpebblecommon.connection.KnownPebbleDevice
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -30,8 +31,11 @@ class DefaultStoreRepository(
     /** The connected (or last known) watch's platform codename, so listings are filtered to what it can run. */
     override suspend fun watchPlatform(): String? = hardware()
 
-    private suspend fun hardware(): String? =
-        connection.devices.first().filterIsInstance<KnownPebbleDevice>().firstOrNull()?.watchType?.watchType?.codename
+    private suspend fun hardware(): String? {
+        val known = connection.devices.first().filterIsInstance<KnownPebbleDevice>()
+        val watch = known.firstOrNull { it is CommonConnectedDevice } ?: known.firstOrNull()
+        return watch?.watchType?.watchType?.codename
+    }
 
     override suspend fun home(kind: LockerAppKind): StoreHome {
         val src = selected.value

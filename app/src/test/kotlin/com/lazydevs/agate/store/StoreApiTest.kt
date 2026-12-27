@@ -53,7 +53,11 @@ class StoreApiTest {
     @Test
     fun `search request targets the source index with hardware and type tags`() {
         val r = StoreApi.searchRequest(StoreSource.CORE, "weather radar", LockerAppKind.Watchapp, "gabbro")
-        assertEquals("https://GM3S9TRYO4-dsn.algolia.net/1/indexes/apps/query", r.url)
+        assertEquals("https://appsearch.cluster.repebble.com/1/indexes/apps/query", r.url)
+        assertEquals(
+            "https://7683OW76EQ-dsn.algolia.net/1/indexes/rebble-appstore-production/query",
+            StoreApi.searchRequest(StoreSource.REBBLE, "grid", null, null).url,
+        )
         assertEquals("GM3S9TRYO4", r.headers["X-Algolia-Application-Id"])
         assertTrue(r.body.contains("query=weather+radar"))
         assertTrue(r.body.contains("tagFilters=%5B%5B%22gabbro%22%5D%2C%5B%22watchapp%22%5D%5D"), r.body)

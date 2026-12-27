@@ -72,7 +72,7 @@ object StoreApi {
             if (tags.isNotEmpty()) append("&tagFilters=").append(urlEncode("[${tags.joinToString(",")}]"))
         }
         return SearchRequest(
-            url = "https://${source.algoliaAppId}-dsn.algolia.net/1/indexes/${source.algoliaIndex}/query",
+            url = "https://${source.searchHost}/1/indexes/${source.algoliaIndex}/query",
             headers = mapOf("X-Algolia-API-Key" to source.algoliaKey, "X-Algolia-Application-Id" to source.algoliaAppId),
             body = """{"params":"$params"}""",
         )

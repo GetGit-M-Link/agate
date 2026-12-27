@@ -11,11 +11,15 @@ data class StoreSource(
     val algoliaAppId: String,
     val algoliaKey: String,
     val algoliaIndex: String,
+    /** Host that answers the Algolia search API for this store. */
+    val searchHost: String = "$algoliaAppId-dsn.algolia.net",
 ) {
     companion object {
         val CORE = StoreSource(
             id = "core", name = "Core Devices", feedUrl = "https://appstore-api.repebble.com/api",
             algoliaAppId = "GM3S9TRYO4", algoliaKey = "0b83b4f8e4e8e9793d2f1f93c21894aa", algoliaIndex = "apps",
+            // Core Devices serves its index from its own host; Algolia now refuses this app ID.
+            searchHost = "appsearch.cluster.repebble.com",
         )
         val REBBLE = StoreSource(
             id = "rebble", name = "Rebble", feedUrl = "https://appstore-api.rebble.io/api",
