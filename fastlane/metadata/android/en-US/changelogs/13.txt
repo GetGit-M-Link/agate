@@ -1,0 +1,1 @@
+Settings pages that ship inside the app file (for example Gridlock's) can talk to the app, instead of showing "Update the Pebble app to change these settings". Opening one also opens the app on the watch. Android and iOS.
