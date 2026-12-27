@@ -27,6 +27,21 @@ sealed interface ConfigPage {
     data class Unavailable(val reason: String) : ConfigPage
 }
 
+/** A script behind a settings page that the page can message (an app's PebbleKit JS, or its plugin). */
+interface ConfigScript {
+    val name: String
+
+    /** What the script sends the page unprompted. */
+    val pushes: Flow<String>
+
+    /** Keeps a script that otherwise runs per request alive while the page is open. */
+    suspend fun open() {}
+    suspend fun close() {}
+
+    /** The script's reply to [json], or null when it did not answer. */
+    suspend fun send(json: String): String?
+}
+
 sealed interface InstallResult {
     data object Installed : InstallResult
     data class Failed(val reason: String) : InstallResult
@@ -51,4 +66,7 @@ interface LockerRepository {
 
     /** Hands the page's result (the fragment of its pebblejs://close URL) back to the app's JS. */
     suspend fun configurationClosed(id: String, data: String)
+
+    /** The scripts the app's settings page can message, by id ("pkjs", "plugin"); changes as they start and stop. */
+    fun configScripts(id: String, title: String): Flow<Map<String, ConfigScript>>
 }

@@ -7,6 +7,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class ConfigViewModelTest {
     @get:Rule val main = MainDispatcherRule()
@@ -29,5 +30,25 @@ class ConfigViewModelTest {
         vm2.pageClosed("%7B%22a%22%3A1%7D")
         assertEquals(ConfigState.Done, vm2.state.value)
         assertEquals(listOf("config:u1", "config:u1", "closed:u1:%7B%22a%22%3A1%7D"), repo.calls)
+    }
+
+    @Test
+    fun `scripts are opened and announced to the page, and closed when they go away`() = runTest(main.dispatcher) {
+        val vm = ConfigViewModel("u1", repo, "Face")
+        val evaluated = mutableListOf<String>()
+        vm.bridge.attach { evaluated += it }
+        val script = FakeConfigScript()
+        repo.configScripts.value = mapOf("pkjs" to script)
+        assertEquals(listOf("open"), script.events)
+        assertTrue(evaluated.any { it.contains("ready(\"pkjs\")") }, evaluated.toString())
+
+        script.pushes.emit("{\"x\":1}")
+        assertTrue(evaluated.any { it.contains("message(\"pkjs\"") }, evaluated.toString())
+
+        repo.configScripts.value = emptyMap()
+        assertEquals(listOf("open", "close"), script.events)
+        evaluated.clear()
+        vm.bridge.onCall("{\"id\":1,\"method\":\"hello\"}")
+        assertTrue(evaluated.single().contains("{\\\"ready\\\":[]}"), evaluated.toString())
     }
 }

@@ -26,6 +26,7 @@ import com.lazydevs.agate.res.*
 fun ConfigScreen(
     title: String,
     state: ConfigState,
+    bridge: ConfigPageBridge,
     onBack: () -> Unit,
     onPageClosed: (data: String) -> Unit,
 ) {
@@ -50,13 +51,16 @@ fun ConfigScreen(
                     Modifier.padding(24.dp),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                is ConfigState.Page -> ConfigWebView(state.url, onPageClosed)
+                is ConfigState.Page -> ConfigWebView(state.url, bridge, onPageClosed)
                 ConfigState.Done -> Unit
             }
         }
     }
 }
 
-/** The page itself; it reports `pebblejs://close#<data>` through [onPageClosed]. */
+/**
+ * The page itself, with [CONFIG_PAGE_SHIM_JS] installed before its own scripts and [bridge] behind
+ * it; it reports `pebblejs://close#<data>` through [onPageClosed].
+ */
 @Composable
-internal expect fun ConfigWebView(url: String, onPageClosed: (String) -> Unit)
+internal expect fun ConfigWebView(url: String, bridge: ConfigPageBridge, onPageClosed: (String) -> Unit)

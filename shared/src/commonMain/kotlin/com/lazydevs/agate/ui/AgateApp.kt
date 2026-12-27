@@ -160,10 +160,10 @@ private fun AgateNavHost(graph: AgateGraph, platform: AgatePlatform, openedFile:
             entry<ConfigRoute> { route ->
                 val viewModel: ConfigViewModel = viewModel(
                     key = route.appId,
-                    factory = viewModelFactory { initializer { ConfigViewModel(route.appId, graph.lockerRepository) } },
+                    factory = viewModelFactory { initializer { ConfigViewModel(route.appId, graph.lockerRepository, route.title) } },
                 )
                 val state by viewModel.state.collectAsStateWithLifecycle()
-                ConfigScreen(title = route.title, state = state, onBack = back, onPageClosed = viewModel::pageClosed)
+                ConfigScreen(title = route.title, state = state, bridge = viewModel.bridge, onBack = back, onPageClosed = viewModel::pageClosed)
             }
             entry<DeveloperRoute> {
                 val viewModel: DeveloperViewModel = viewModel(

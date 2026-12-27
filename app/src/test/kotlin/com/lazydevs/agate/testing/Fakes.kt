@@ -167,6 +167,8 @@ class FakeLockerRepository : com.lazydevs.agate.apps.LockerRepository {
     var configPage: com.lazydevs.agate.apps.ConfigPage = com.lazydevs.agate.apps.ConfigPage.Url("https://example.com/config")
     override suspend fun configurationPage(id: String): com.lazydevs.agate.apps.ConfigPage { calls += "config:$id"; return configPage }
     override suspend fun configurationClosed(id: String, data: String) { calls += "closed:$id:$data" }
+    val configScripts = kotlinx.coroutines.flow.MutableStateFlow<Map<String, com.lazydevs.agate.apps.ConfigScript>>(emptyMap())
+    override fun configScripts(id: String, title: String) = configScripts
 }
 
 

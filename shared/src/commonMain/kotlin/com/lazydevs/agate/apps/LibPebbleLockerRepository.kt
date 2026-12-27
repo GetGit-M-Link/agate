@@ -2,18 +2,23 @@ package com.lazydevs.agate.apps
 
 import com.lazydevs.agate.core.AgateConnection
 import io.rebble.libpebblecommon.connection.ConnectedPebbleDevice
-import io.rebble.libpebblecommon.js.PKJSApp
 import io.rebble.libpebblecommon.connection.LockerApi
+import io.rebble.libpebblecommon.js.PKJSApp
 import io.rebble.libpebblecommon.locker.AppType
 import io.rebble.libpebblecommon.locker.LockerWrapper
+import io.rebble.libpebblecommon.plugin.ConfigMessageTarget
+import kotlin.uuid.Uuid
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.io.files.Path
-import kotlin.uuid.Uuid
 
 class LibPebbleLockerRepository(
     private val locker: LockerApi,
@@ -48,9 +53,14 @@ class LibPebbleLockerRepository(
 
     override suspend fun configurationPage(id: String): ConfigPage {
         val uuid = Uuid.parse(id)
-        locker.appConfigPageUrl(uuid)?.let { return ConfigPage.Url(it) }
         val watch = connection.devices.first().filterIsInstance<ConnectedPebbleDevice>().firstOrNull()
-            ?: return ConfigPage.Unavailable("No watch connected")
+        locker.appConfigPageUrl(uuid)?.let { bundled ->
+            // A page bundled in the pbw talks to the app's PebbleKit JS, which only runs while the
+            // app is open on the watch; the page waits for its "ready".
+            watch?.launchApp(uuid)
+            return ConfigPage.Url(bundled)
+        }
+        if (watch == null) return ConfigPage.Unavailable("No watch connected")
         // The PKJS session only exists while the app runs on the watch (same flow as microPebble).
         watch.launchApp(uuid)
         val session = withTimeoutOrNull(SESSION_TIMEOUT_MS) {
@@ -73,7 +83,26 @@ class LibPebbleLockerRepository(
             ?.triggerOnWebviewClosed(data)
     }
 
+    override fun configScripts(id: String, title: String): Flow<Map<String, ConfigScript>> {
+        val uuid = Uuid.parse(id)
+        return connection.devices
+            .map { devices -> devices.filterIsInstance<ConnectedPebbleDevice>() }
+            .flatMapLatest { watches ->
+                if (watches.isEmpty()) flowOf(null)
+                else combine(watches.map { it.currentPKJSSession }) { sessions -> sessions.firstOrNull { it?.uuid == uuid } }
+            }
+            .distinctUntilChanged()
+            .map { pkjs ->
+                buildMap {
+                    pkjs?.let { put(PKJS_SCRIPT, it.asConfigScript(title)) }
+                    connection.lib.configMessageTarget(id)?.let { put(PLUGIN_SCRIPT, it.asConfigScript(title)) }
+                }
+            }
+    }
+
     private companion object {
+        const val PKJS_SCRIPT = "pkjs"
+        const val PLUGIN_SCRIPT = "plugin"
         const val SESSION_TIMEOUT_MS = 10_000L
         const val URL_RETRIES = 10
     }
@@ -90,3 +119,11 @@ private fun LockerWrapper.toRow() = LockerAppRow(
     configurable = (this as? LockerWrapper.NormalApp)?.configurable == true,
     order = properties.order,
 )
+
+private fun ConfigMessageTarget.asConfigScript(title: String): ConfigScript = object : ConfigScript {
+    override val name = title
+    override val pushes: Flow<String> get() = configMessages
+    override suspend fun open() = openConfigSession()
+    override suspend fun close() = closeConfigSession()
+    override suspend fun send(json: String) = onConfigMessage(json)
+}
