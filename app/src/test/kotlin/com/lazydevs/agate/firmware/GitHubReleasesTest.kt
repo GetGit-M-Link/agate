@@ -44,6 +44,13 @@ class GitHubReleasesTest {
     }
 
     @Test
+    fun `a watch on recovery firmware is offered the newest release whatever its version`() {
+        val prf = FirmwareVersion.from("v4.29.0", isRecovery = true, gitHash = "", timestamp = Instant.fromEpochMilliseconds(0), isDualSlot = false, isSlot0 = false)!!
+        val found = assertIs<FirmwareUpdateCheckResult.FoundUpdate>(GitHubReleases.pick(json, "obelix_pvt", prf))
+        assertEquals("v4.27.6", found.version.stringVersion)
+    }
+
+    @Test
     fun `source caches the release list unless forced and reports network failures`() = runTest {
         var fetches = 0
         var fail = false

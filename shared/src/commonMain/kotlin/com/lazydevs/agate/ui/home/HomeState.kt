@@ -23,6 +23,8 @@ data class HomeState(
     val otherCompanions: List<String> = emptyList(),
     /** A newer PebbleOS the Firmware screen can install, e.g. "v4.47.3". */
     val firmwareAvailable: String? = null,
+    /** The watch runs recovery firmware (a new watch shows a QR code) and needs [firmwareAvailable]. */
+    val firmwareNeeded: Boolean = false,
 )
 
 sealed interface WatchStatus {

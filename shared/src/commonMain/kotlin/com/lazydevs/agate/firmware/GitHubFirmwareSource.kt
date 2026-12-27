@@ -23,7 +23,11 @@ object GitHubReleases {
     const val RELEASES_URL = "https://api.github.com/repos/coredevices/PebbleOS/releases?per_page=20"
     const val RELEASES_PAGE = "https://github.com/coredevices/PebbleOS/releases"
 
-    /** Newest stable release with a full .pbz for [revision] that is newer than [current]. */
+    /**
+     * Newest stable release with a full .pbz for [revision] that is newer than [current]. A watch
+     * running recovery firmware (new watches ship that way) is offered the newest release whatever
+     * the recovery firmware's version.
+     */
     fun pick(releasesJson: String, revision: String, current: FirmwareVersion): FirmwareUpdateCheckResult {
         val assetName = Regex("^normal_${Regex.escape(revision)}_v[0-9]+\\.[0-9]+\\.[0-9]+\\.pbz$")
         var best: FirmwareUpdateCheckResult.FoundUpdate? = null
@@ -50,7 +54,7 @@ object GitHubReleases {
             }
         }
         val found = best ?: return FirmwareUpdateCheckResult.FoundNoUpdate
-        return if (found.version.isNewerThan(current)) found else FirmwareUpdateCheckResult.FoundNoUpdate
+        return if (current.isRecovery || found.version.isNewerThan(current)) found else FirmwareUpdateCheckResult.FoundNoUpdate
     }
 
     /** Number-only comparison: libpebble3's own ordering falls back to build timestamps, which

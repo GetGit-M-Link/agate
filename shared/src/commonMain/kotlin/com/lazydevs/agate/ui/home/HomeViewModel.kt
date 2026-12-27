@@ -70,7 +70,7 @@ class HomeViewModel(
     }
 
     private val extras = combine(watches.otherCompanionApps, firmware?.state ?: flowOf(FirmwareState()), companionLinked) { others, fw, linked ->
-        Triple(others, (fw.update as? UpdateCheck.Available)?.version, linked)
+        Extras(others, (fw.update as? UpdateCheck.Available)?.version, fw.inRecovery, linked)
     }
 
     private val main = combine(base, weatherGranted, weatherBackgroundGranted, bluetoothGranted, weatherRepository.state) { home, wx, wxBg, bt, weather ->
@@ -86,8 +86,13 @@ class HomeViewModel(
         )
     }
 
-    val state: StateFlow<HomeState> = combine(main, extras) { home, (others, fw, linked) ->
-        home.copy(otherCompanions = others, firmwareAvailable = fw, companionLinked = linked)
+    val state: StateFlow<HomeState> = combine(main, extras) { home, x ->
+        home.copy(
+            otherCompanions = x.otherCompanions,
+            firmwareAvailable = x.firmwareAvailable,
+            firmwareNeeded = x.firmwareAvailable != null && x.inRecovery,
+            companionLinked = x.companionLinked,
+        )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeState())
 
     /** Grants are changed outside the app (Settings / system dialog); re-read on every resume. */
@@ -206,3 +211,10 @@ fun List<WatchSummary>.toStatus(): WatchStatus {
         else -> WatchStatus.None
     }
 }
+
+private data class Extras(
+    val otherCompanions: List<String>,
+    val firmwareAvailable: String?,
+    val inRecovery: Boolean,
+    val companionLinked: Boolean,
+)

@@ -201,7 +201,8 @@ private fun WatchTab(
             item {
                 Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer)) {
                     NavRow(
-                        stringResource(Res.string.home_firmware_available, version), onFirmware, icon = Icons.Outlined.SystemUpdate,
+                        stringResource(if (state.firmwareNeeded) Res.string.home_firmware_needed else Res.string.home_firmware_available, version),
+                        onFirmware, icon = Icons.Outlined.SystemUpdate,
                         supporting = stringResource(Res.string.home_firmware_available_hint),
                     )
                 }

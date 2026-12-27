@@ -124,7 +124,7 @@ fun FirmwareScreen(
                     if (statusText == null) androidx.compose.foundation.layout.Spacer(Modifier.padding(4.dp))
                 }
             }
-            UpdateCard(fw.update, busy = busy, inRecovery = fw.inRecovery, onCheck = onCheckForUpdate, onInstall = onInstallUpdate)
+            UpdateCard(fw.update, busy = busy, onCheck = onCheckForUpdate, onInstall = onInstallUpdate)
             Hint(stringResource(Res.string.firmware_help), Modifier.padding(horizontal = 0.dp))
             Button(onClick = onPickFile, enabled = !busy) {
                 Icon(Icons.Outlined.FolderOpen, contentDescription = null)
@@ -135,7 +135,7 @@ fun FirmwareScreen(
 }
 
 @Composable
-private fun UpdateCard(update: UpdateCheck, busy: Boolean, inRecovery: Boolean, onCheck: () -> Unit, onInstall: () -> Unit) {
+private fun UpdateCard(update: UpdateCheck, busy: Boolean, onCheck: () -> Unit, onInstall: () -> Unit) {
     Card(Modifier.fillMaxWidth()) {
         Column {
             val checking = update is UpdateCheck.Checking || update is UpdateCheck.Unknown
@@ -163,7 +163,7 @@ private fun UpdateCard(update: UpdateCheck, busy: Boolean, inRecovery: Boolean, 
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), horizontalArrangement = Arrangement.End) {
                 TextButton(onClick = onCheck, enabled = !checking && !busy) { Text(stringResource(Res.string.action_check_updates)) }
                 if (update is UpdateCheck.Available) {
-                    Button(onClick = onInstall, enabled = !busy && !inRecovery, modifier = Modifier.padding(start = 8.dp)) {
+                    Button(onClick = onInstall, enabled = !busy, modifier = Modifier.padding(start = 8.dp)) {
                         Text(stringResource(Res.string.action_install))
                     }
                 }

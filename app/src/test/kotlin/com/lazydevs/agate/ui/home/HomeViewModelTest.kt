@@ -214,6 +214,10 @@ class HomeViewModelTest {
         firmware.stateFlow.value = com.lazydevs.agate.firmware.FirmwareState(watchName = "Pebble", version = "v4.46.0", update = com.lazydevs.agate.firmware.UpdateCheck.Available("v4.47.3", ""))
         assertEquals(listOf("Core Devices"), vm.state.value.otherCompanions)
         assertEquals("v4.47.3", vm.state.value.firmwareAvailable)
+        assertFalse(vm.state.value.firmwareNeeded)
+
+        firmware.stateFlow.value = firmware.stateFlow.value.copy(inRecovery = true)
+        assertTrue(vm.state.value.firmwareNeeded)
     }
 
     @Test

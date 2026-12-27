@@ -56,7 +56,7 @@
     <string name="firmware_title">Firmware</string>
     <string name="firmware_no_watch">Connect a watch first.</string>
     <string name="firmware_current">Running firmware %1$s</string>
-    <string name="firmware_in_recovery">In recovery mode (firmware %1$s). Install a firmware file to restore it.</string>
+    <string name="firmware_in_recovery">Recovery firmware %1$s. New watches start this way and show a QR code until PebbleOS is installed. Install the update below, or a firmware file.</string>
     <string name="firmware_help">You can also install a firmware file (.pbz) you obtained yourself. Keep the watch close and charged; it reboots at the end.</string>
     <string name="action_choose_pbz">Choose firmware file…</string>
     <string name="action_install">Install</string>
@@ -88,6 +88,7 @@
     <string name="home_other_companions_body">%1$s also talks to Pebble watches. Only one app can hold the connection, so keep it from connecting while Agate is in use, or uninstall it.</string>
     <string name="home_firmware_available">PebbleOS %1$s is available</string>
     <string name="home_firmware_available_hint">Open Firmware to install it</string>
+    <string name="home_firmware_needed">Install PebbleOS %1$s to finish setting up the watch</string>
     <string name="ws_group_phone">On the phone</string>
     <string name="alert_full_charge">Notify when fully charged</string>
     <string name="alert_full_charge_hint">A phone notification once the watch reaches 100%</string>
