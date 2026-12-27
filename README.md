@@ -118,6 +118,18 @@ and without signing secrets the release build is left unsigned, which is what F-
 To pull the latest libpebble3 from upstream Core Devices: update the fork's `agate` branch, then
 `git submodule update --remote libs/libpebble3` and commit the new pointer.
 
+Agate's settings-page bridge (`shared/.../ui/config/ConfigPageBridge.kt`) is adapted from the Core
+Devices app, not libpebble3, so updating the submodule does not update it. Check what changed
+upstream since the last update:
+
+```
+git -C libs/libpebble3 log --oneline <previous>..upstream/master -- pebble/src/commonMain/kotlin/coredevices/pebble/config/
+```
+
+A new `global.Pebble.…` function in their `CONFIG_PAGE_SHIM_JS`, or a new method in their
+`ConfigPageBridge.onCall`, is an API that settings pages may start to use. Agate answers unknown
+methods with an error, so decide whether to port it.
+
 ## Releasing
 
 1. Bump `versionCode` and `versionName` in `app/build.gradle.kts`.
