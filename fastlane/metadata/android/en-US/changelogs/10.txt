@@ -1,0 +1,1 @@
+A new watch that starts on recovery firmware (it shows a QR code) can now be set up: Agate offers the latest PebbleOS for it, and the home screen says to install it. Android and iOS.
