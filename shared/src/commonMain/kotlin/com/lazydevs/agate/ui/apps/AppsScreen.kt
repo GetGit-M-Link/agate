@@ -70,9 +70,14 @@ fun AppsScreen(
     onRemove: (id: String, title: String) -> Unit,
     onConfigure: (id: String, title: String) -> Unit,
     onMessageShown: () -> Unit,
+    onConfirmReview: (Map<String, Boolean>) -> Unit,
+    onCancelReview: () -> Unit,
 ) {
     Scaffold(topBar = { AgateTopBar(stringResource(Res.string.apps_title), onBack) }) { padding ->
-        AppsContent(state, onLaunch, onRemove, onConfigure, onMessageShown, Modifier.padding(padding))
+        AppsContent(
+            state, onLaunch, onRemove, onConfigure, onMessageShown,
+            onConfirmReview = onConfirmReview, onCancelReview = onCancelReview, modifier = Modifier.padding(padding),
+        )
     }
 }
 
@@ -84,13 +89,13 @@ fun AppsContent(
     onRemove: (id: String, title: String) -> Unit,
     onConfigure: (id: String, title: String) -> Unit,
     onMessageShown: () -> Unit,
+    onConfirmReview: (Map<String, Boolean>) -> Unit,
+    onCancelReview: () -> Unit,
     modifier: Modifier = Modifier,
     /** When given, the list opens with a row that leads to the store. */
     onOpenStore: (() -> Unit)? = null,
     onOpenOptions: (() -> Unit)? = null,
     onMove: (id: String, delta: Int) -> Unit = { _, _ -> },
-    onConfirmReview: (Map<String, Boolean>) -> Unit = {},
-    onCancelReview: () -> Unit = {},
     onCheckUpdates: (() -> Unit)? = null,
     onUpdate: (id: String) -> Unit = {},
 ) {
@@ -273,6 +278,7 @@ private fun AppsScreenPreview() = AgateTheme {
             ),
         ),
         onBack = {}, onLaunch = {}, onRemove = { _, _ -> }, onConfigure = { _, _ -> }, onMessageShown = {},
+        onConfirmReview = {}, onCancelReview = {},
     )
 }
 

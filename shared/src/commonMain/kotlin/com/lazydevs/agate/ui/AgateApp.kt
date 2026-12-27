@@ -380,6 +380,8 @@ private fun AppsEntry(graph: AgateGraph, opened: OpenedFile?, onOpenedFileConsum
         onRemove = viewModel::remove,
         onConfigure = onConfigure,
         onMessageShown = viewModel::messageShown,
+        onConfirmReview = viewModel::confirmReview,
+        onCancelReview = viewModel::cancelReview,
     )
 }
 
