@@ -1,0 +1,1 @@
+Searching the Core Devices store works again: it now goes through Core Devices' own search server. The store also shows apps for the connected watch when more than one watch is paired. Android and iOS.
