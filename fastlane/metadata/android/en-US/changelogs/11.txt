@@ -1,0 +1,1 @@
+Opening a .pbw from another app (Files, a download): Install and Cancel in the permission dialog work again. Android and iOS.
