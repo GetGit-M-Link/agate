@@ -1,0 +1,1 @@
+Plugins from the Core Devices store can be installed and removed. Watchfaces that ask for complications (for example Gridlock) get weather, phone battery and the next calendar event in fixed slots. New and not yet tried with a watch. Android and iOS.
