@@ -158,3 +158,4 @@ there's [Buy Me a Coffee](https://buymeacoffee.com/lazydevs) and
 
 Pebble is a trademark of Core Devices LLC. Agate is an independent app and is not authorized,
 sponsored or approved by Core Devices LLC.
+
