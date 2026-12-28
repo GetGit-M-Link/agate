@@ -3,6 +3,7 @@ package com.lazydevs.agate.store
 import com.lazydevs.agate.apps.InstallResult
 import com.lazydevs.agate.apps.LockerAppKind
 import com.lazydevs.agate.apps.LockerRepository
+import com.lazydevs.agate.apps.PermissionAsk
 import com.lazydevs.agate.core.AgateConnection
 import com.lazydevs.agate.net.Http
 import io.rebble.libpebblecommon.connection.CommonConnectedDevice
@@ -61,13 +62,23 @@ class DefaultStoreRepository(
         return null
     }
 
-    override suspend fun install(app: StoreApp): InstallResult {
+    override suspend fun install(app: StoreApp): InstallResult = downloadAndInstall(app, review = null) ?: InstallResult.Failed("cancelled")
+
+    override suspend fun install(app: StoreApp, review: suspend (List<PermissionAsk>) -> Map<String, Boolean>?): InstallResult? =
+        downloadAndInstall(app, review)
+
+    /** Without [review], installs with no new permission decisions. */
+    private suspend fun downloadAndInstall(app: StoreApp, review: (suspend (List<PermissionAsk>) -> Map<String, Boolean>?)?): InstallResult? {
         val full = if (app.pbwUrl != null) app else (app(app.id) ?: return InstallResult.Failed("not found in store"))
         val url = full.pbwUrl ?: return InstallResult.Failed("no download available")
         val file = Path(Path(cacheDir, "store"), "${app.id}.pbw")
         return try {
             Http.download(url, file)
-            locker.install(file)
+            val granted = if (review == null) emptyMap() else {
+                val asks = locker.review(file)
+                if (asks.isEmpty()) emptyMap() else review(asks) ?: return null
+            }
+            locker.install(file, granted)
         } catch (e: kotlinx.io.IOException) {
             InstallResult.Failed(e.message ?: "download failed")
         } finally {

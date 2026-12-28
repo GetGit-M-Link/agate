@@ -83,4 +83,33 @@ class StoreViewModelsTest {
         assertEquals(InstallPhase.Failed, failing.state.value.phase)
         assertEquals("boom", failing.state.value.message)
     }
+
+    @Test
+    fun `a store install asks about the app's permissions first, and cancelling installs nothing`() = runTest(main.dispatcher) {
+        val locker = FakeLockerRepository()
+        val asks = listOf(com.lazydevs.agate.apps.PermissionAsk("Calendar", null, required = false, preGranted = false))
+        repo.asks = asks
+        repo.apps["g"] = storeApp("g")
+        val vm = StoreAppViewModel(repo, locker, "g")
+        vm.state.launchIn(backgroundScope)
+        advanceTimeBy(1)
+
+        vm.install()
+        advanceTimeBy(1)
+        assertEquals(asks, vm.state.value.review)
+        assertEquals(emptyList(), repo.installed, "waits for the answer")
+        vm.answerReview(null)
+        advanceTimeBy(1)
+        assertNull(vm.state.value.review)
+        assertEquals(InstallPhase.Idle, vm.state.value.phase)
+        assertEquals(emptyList(), repo.installed)
+
+        vm.install()
+        advanceTimeBy(1)
+        vm.answerReview(mapOf("Calendar" to true))
+        advanceTimeBy(1)
+        assertEquals(mapOf("Calendar" to true), repo.granted)
+        assertEquals(listOf("g"), repo.installed)
+        assertEquals(InstallPhase.Installed, vm.state.value.phase)
+    }
 }

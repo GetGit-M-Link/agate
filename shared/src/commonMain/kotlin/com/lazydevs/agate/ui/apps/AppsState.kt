@@ -13,6 +13,8 @@ data class AppsState(
     /** A sideload waiting for the user to answer its permission questions. */
     val review: PendingInstall? = null,
     val updates: UpdateState = UpdateState(),
+    /** Installed apps waiting on the user to allow permissions they asked for. */
+    val permissionRequests: List<com.lazydevs.agate.apps.PermissionRequest> = emptyList(),
 ) {
     val watchfaces get() = apps.filter { it.kind == LockerAppKind.Watchface }.sortedBy { it.order }
     val watchapps get() = apps.filter { it.kind == LockerAppKind.Watchapp }.sortedBy { it.order }

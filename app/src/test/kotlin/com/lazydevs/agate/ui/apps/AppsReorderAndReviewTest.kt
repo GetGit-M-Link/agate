@@ -61,4 +61,18 @@ class AppsReorderAndReviewTest {
         assertEquals(emptyList(), repo.calls)
         assertNull(vm.state.value.installing)
     }
+
+    @Test
+    fun `apps waiting on permissions show, and one answer covers all they asked for`() = runTest(main.dispatcher) {
+        val vm = AppsViewModel(repo, strings)
+        vm.state.launchIn(backgroundScope)
+        val asks = listOf(PermissionAsk("Calendar", "Events", required = false, preGranted = false), PermissionAsk("Location", null, required = false, preGranted = false))
+        repo.requests.value = listOf(com.lazydevs.agate.apps.PermissionRequest("g1", "Gridlock", asks))
+        assertEquals(listOf("Gridlock"), vm.state.value.permissionRequests.map { it.title })
+
+        vm.answerPermissions("g1", allow = true)
+        vm.answerPermissions("g1", allow = false)
+        vm.answerPermissions("unknown", allow = true)
+        assertEquals(listOf("decide:g1:{Calendar=true, Location=true}", "decide:g1:{Calendar=false, Location=false}"), repo.calls)
+    }
 }

@@ -32,6 +32,9 @@ sealed interface ConfigPage {
     data class Unavailable(val reason: String) : ConfigPage
 }
 
+/** Permissions an installed app has asked for and is waiting on the user to answer. */
+data class PermissionRequest(val appId: String, val title: String, val asks: List<PermissionAsk>)
+
 /** A script behind a settings page that the page can message (an app's PebbleKit JS, or its plugin). */
 interface ConfigScript {
     val name: String
@@ -71,6 +74,12 @@ interface LockerRepository {
 
     /** Hands the page's result (the fragment of its pebblejs://close URL) back to the app's JS. */
     suspend fun configurationClosed(id: String, data: String)
+
+    /** Apps waiting on the user to allow or deny permissions they asked for. */
+    val permissionRequests: Flow<List<PermissionRequest>>
+
+    /** Saves the user's answers; true allows a permission, false denies it. */
+    suspend fun decidePermissions(id: String, decisions: Map<String, Boolean>)
 
     /** The scripts the app's settings page can message, by id ("pkjs", "plugin"); changes as they start and stop. */
     fun configScripts(id: String, title: String): Flow<Map<String, ConfigScript>>

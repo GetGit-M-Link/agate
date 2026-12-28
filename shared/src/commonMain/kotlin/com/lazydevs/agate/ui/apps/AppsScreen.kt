@@ -27,6 +27,10 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import com.lazydevs.agate.apps.PermissionAsk
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.material3.CardDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -72,11 +76,13 @@ fun AppsScreen(
     onMessageShown: () -> Unit,
     onConfirmReview: (Map<String, Boolean>) -> Unit,
     onCancelReview: () -> Unit,
+    onAnswerPermissions: (appId: String, allow: Boolean) -> Unit,
 ) {
     Scaffold(topBar = { AgateTopBar(stringResource(Res.string.apps_title), onBack) }) { padding ->
         AppsContent(
             state, onLaunch, onRemove, onConfigure, onMessageShown,
-            onConfirmReview = onConfirmReview, onCancelReview = onCancelReview, modifier = Modifier.padding(padding),
+            onConfirmReview = onConfirmReview, onCancelReview = onCancelReview,
+            onAnswerPermissions = onAnswerPermissions, modifier = Modifier.padding(padding),
         )
     }
 }
@@ -91,6 +97,8 @@ fun AppsContent(
     onMessageShown: () -> Unit,
     onConfirmReview: (Map<String, Boolean>) -> Unit,
     onCancelReview: () -> Unit,
+    /** Allow (true) or deny every permission an app is waiting on. */
+    onAnswerPermissions: (appId: String, allow: Boolean) -> Unit,
     modifier: Modifier = Modifier,
     /** When given, the list opens with a row that leads to the store. */
     onOpenStore: (() -> Unit)? = null,
@@ -100,7 +108,7 @@ fun AppsContent(
     onUpdate: (id: String) -> Unit = {},
 ) {
     val snackbar = remember { SnackbarHostState() }
-    state.review?.let { pending -> PermissionReviewDialog(pending, onConfirm = onConfirmReview, onDismiss = onCancelReview) }
+    state.review?.let { pending -> PermissionReviewDialog(pending.file.name, pending.asks, onConfirm = onConfirmReview, onDismiss = onCancelReview) }
     LaunchedEffect(state.message) {
         state.message?.let { snackbar.showSnackbar(it); onMessageShown() }
     }
@@ -128,6 +136,27 @@ fun AppsContent(
                         Column(Modifier.padding(16.dp)) {
                             Text(stringResource(Res.string.apps_installing, name), style = MaterialTheme.typography.bodyMedium)
                             LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 12.dp))
+                        }
+                    }
+                }
+            }
+            items(state.permissionRequests.size, key = { "request:" + state.permissionRequests[it].appId }) { i ->
+                val request = state.permissionRequests[i]
+                Card(
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer),
+                ) {
+                    Column(Modifier.padding(16.dp)) {
+                        Text(stringResource(Res.string.apps_permission_request_title, request.title), style = MaterialTheme.typography.titleSmall)
+                        request.asks.forEach { ask ->
+                            Text(
+                                listOfNotNull(permissionLabel(ask.key), ask.reason).joinToString(": "),
+                                Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodyMedium,
+                            )
+                        }
+                        Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.End) {
+                            TextButton(onClick = { onAnswerPermissions(request.appId, false) }) { Text(stringResource(Res.string.action_deny)) }
+                            TextButton(onClick = { onAnswerPermissions(request.appId, true) }) { Text(stringResource(Res.string.action_allow)) }
                         }
                     }
                 }
@@ -289,21 +318,21 @@ private fun AppsScreenPreview() = AgateTheme {
             ),
         ),
         onBack = {}, onLaunch = {}, onRemove = { _, _ -> }, onConfigure = { _, _ -> }, onMessageShown = {},
-        onConfirmReview = {}, onCancelReview = {},
+        onConfirmReview = {}, onCancelReview = {}, onAnswerPermissions = { _, _ -> },
     )
 }
 
 /** Asks about the permissions a sideloaded app declares; pre-granted ones start on. */
 @Composable
-private fun PermissionReviewDialog(pending: PendingInstall, onConfirm: (Map<String, Boolean>) -> Unit, onDismiss: () -> Unit) {
-    val answers = remember(pending) { mutableStateMapOf<String, Boolean>().apply { pending.asks.forEach { put(it.key, it.preGranted || it.required) } } }
+internal fun PermissionReviewDialog(name: String, asks: List<PermissionAsk>, onConfirm: (Map<String, Boolean>) -> Unit, onDismiss: () -> Unit) {
+    val answers = remember(asks) { mutableStateMapOf<String, Boolean>().apply { asks.forEach { put(it.key, it.preGranted || it.required) } } }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(Res.string.apps_permissions_title, pending.file.name)) },
+        title = { Text(stringResource(Res.string.apps_permissions_title, name)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text(stringResource(Res.string.apps_permissions_text), style = MaterialTheme.typography.bodyMedium)
-                pending.asks.forEach { ask ->
+                asks.forEach { ask ->
                     SwitchRow(
                         headline = permissionLabel(ask.key),
                         supporting = listOfNotNull(ask.reason, if (ask.required) stringResource(Res.string.apps_permission_required) else null).joinToString(" · ").ifEmpty { null },
@@ -319,7 +348,7 @@ private fun PermissionReviewDialog(pending: PendingInstall, onConfirm: (Map<Stri
 }
 
 @Composable
-private fun permissionLabel(key: String): String = when (key) {
+internal fun permissionLabel(key: String): String = when (key) {
     "Internet", "GlobalInternet" -> stringResource(Res.string.perm_internet)
     "LocalNetwork" -> stringResource(Res.string.perm_local_network)
     "Location" -> stringResource(Res.string.perm_location)

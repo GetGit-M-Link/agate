@@ -169,6 +169,9 @@ class FakeLockerRepository : com.lazydevs.agate.apps.LockerRepository {
     override suspend fun configurationClosed(id: String, data: String) { calls += "closed:$id:$data" }
     val configScripts = kotlinx.coroutines.flow.MutableStateFlow<Map<String, com.lazydevs.agate.apps.ConfigScript>>(emptyMap())
     override fun configScripts(id: String, title: String) = configScripts
+    val requests = MutableStateFlow<List<com.lazydevs.agate.apps.PermissionRequest>>(emptyList())
+    override val permissionRequests: Flow<List<com.lazydevs.agate.apps.PermissionRequest>> = requests
+    override suspend fun decidePermissions(id: String, decisions: Map<String, Boolean>) { calls += "decide:$id:$decisions" }
 }
 
 
@@ -285,6 +288,17 @@ class FakeStoreRepository : com.lazydevs.agate.store.StoreRepository {
     override suspend fun appByUuid(uuid: String) = byUuid[uuid]
     override suspend fun watchPlatform() = platform
     override suspend fun install(app: com.lazydevs.agate.store.StoreApp): com.lazydevs.agate.apps.InstallResult { installed += app.id; return installResult }
+    /** What the downloaded pbw declares; the review is skipped when empty. */
+    var asks = listOf<com.lazydevs.agate.apps.PermissionAsk>()
+    var granted: Map<String, Boolean>? = null
+    override suspend fun install(
+        app: com.lazydevs.agate.store.StoreApp,
+        review: suspend (List<com.lazydevs.agate.apps.PermissionAsk>) -> Map<String, Boolean>?,
+    ): com.lazydevs.agate.apps.InstallResult? {
+        granted = if (asks.isEmpty()) emptyMap() else review(asks) ?: return null
+        installed += app.id
+        return installResult
+    }
 }
 
 fun storeApp(id: String, title: String = id, platforms: Set<String> = emptySet(), uuid: String = "uuid-$id", version: String? = null) = com.lazydevs.agate.store.StoreApp(

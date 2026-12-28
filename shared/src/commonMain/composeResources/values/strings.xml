@@ -17,7 +17,10 @@
     <string name="apps_title">Watch apps</string>
     <string name="apps_watchfaces">Watchfaces</string>
     <string name="apps_watchapps">Apps</string>
+    <string name="action_allow">Allow</string>
+    <string name="action_deny">Deny</string>
     <string name="apps_plugins">Plugins</string>
+    <string name="apps_permission_request_title">%1$s asks for permission</string>
     <string name="apps_plugins_hint">Plugins run on the phone, not the watch. Agate does not yet support plugins that need you to sign in to a service or pick files.</string>
     <string name="apps_how_to_install">To install an app or watchface, open a .pbw file (from a browser download or a file manager) and choose Agate.</string>
     <string name="apps_empty">Nothing in the locker yet.</string>

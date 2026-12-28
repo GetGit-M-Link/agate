@@ -138,7 +138,7 @@ private fun AgateNavHost(graph: AgateGraph, platform: AgatePlatform, openedFile:
                     factory = viewModelFactory { initializer { StoreAppViewModel(graph.storeRepository, graph.lockerRepository, route.id) } },
                 )
                 val state by viewModel.state.collectAsStateWithLifecycle()
-                StoreAppScreen(state, onBack = back, onInstall = viewModel::install, onMessageShown = viewModel::messageShown)
+                StoreAppScreen(state, onBack = back, onInstall = viewModel::install, onMessageShown = viewModel::messageShown, onAnswerReview = viewModel::answerReview)
             }
             entry<NotificationAppsRoute> {
                 NotificationAppsEntry(
@@ -335,6 +335,7 @@ private fun HomeEntry(
                 onConfigure = onConfigure, onMessageShown = appsViewModel::messageShown, onOpenStore = onOpenStore,
                 onOpenOptions = onOpenAppOptions, onMove = appsViewModel::move,
                 onConfirmReview = appsViewModel::confirmReview, onCancelReview = appsViewModel::cancelReview,
+                onAnswerPermissions = appsViewModel::answerPermissions,
                 onCheckUpdates = appsViewModel::checkForUpdates, onUpdate = appsViewModel::update,
             )
         },
@@ -382,6 +383,7 @@ private fun AppsEntry(graph: AgateGraph, opened: OpenedFile?, onOpenedFileConsum
         onMessageShown = viewModel::messageShown,
         onConfirmReview = viewModel::confirmReview,
         onCancelReview = viewModel::cancelReview,
+        onAnswerPermissions = viewModel::answerPermissions,
     )
 }
 

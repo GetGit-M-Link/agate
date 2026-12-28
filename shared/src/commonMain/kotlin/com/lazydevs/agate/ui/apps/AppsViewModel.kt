@@ -48,9 +48,12 @@ class AppsViewModel(
     private val review = MutableStateFlow<PendingInstall?>(null)
     private val updates = MutableStateFlow(UpdateState())
 
-    val state: StateFlow<AppsState> = combine(repository.apps, installing, message, review, updates) { apps, inst, msg, rev, upd ->
-        AppsState(loading = false, apps = apps, installing = inst, message = msg, review = rev, updates = upd)
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AppsState())
+    val state: StateFlow<AppsState> = combine(
+        combine(repository.apps, installing, message, review, updates) { apps, inst, msg, rev, upd ->
+            AppsState(loading = false, apps = apps, installing = inst, message = msg, review = rev, updates = upd)
+        },
+        repository.permissionRequests,
+    ) { state, requests -> state.copy(permissionRequests = requests) }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AppsState())
 
     /** Asks the store about every non-system app; the result lands in [AppsState.updates]. */
     fun checkForUpdates() {
@@ -115,6 +118,12 @@ class AppsViewModel(
     }
 
     fun cancelReview() { review.value = null }
+
+    /** Answers every permission [appId] is waiting on. */
+    fun answerPermissions(appId: String, allow: Boolean) {
+        val request = state.value.permissionRequests.firstOrNull { it.appId == appId } ?: return
+        viewModelScope.launch { repository.decidePermissions(appId, request.asks.associate { it.key to allow }) }
+    }
 
     private suspend fun doInstall(pbw: Path, granted: Map<String, Boolean>) {
         installing.value = pbw.name

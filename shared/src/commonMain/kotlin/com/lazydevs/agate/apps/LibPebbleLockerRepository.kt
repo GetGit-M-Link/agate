@@ -31,6 +31,22 @@ class LibPebbleLockerRepository(
         locker.getLocker(AppType.Plugin, null, Int.MAX_VALUE),
     ) { faces, apps, plugins -> (faces + apps + plugins).map { it.toRow() } }
 
+    override val permissionRequests: Flow<List<PermissionRequest>> =
+        combine(connection.lib.activePermissionRequests(), apps) { requests, rows ->
+            val titles = rows.associate { it.id.lowercase() to it.title }
+            requests.groupBy { it.appUuid }.map { (uuid, perms) ->
+                val id = uuid.toString()
+                PermissionRequest(
+                    appId = id,
+                    title = titles[id.lowercase()] ?: id,
+                    asks = perms.map { PermissionAsk(it.permission, it.reason, it.required == true, preGranted = false) },
+                )
+            }
+        }
+
+    override suspend fun decidePermissions(id: String, decisions: Map<String, Boolean>) =
+        connection.lib.setPermissionDecisions(Uuid.parse(id), decisions)
+
     override suspend fun install(pbw: Path, granted: Map<String, Boolean>): InstallResult = try {
         if (locker.sideloadApp(pbw, granted = granted)) InstallResult.Installed
         else InstallResult.Failed("libpebble3 rejected the file")

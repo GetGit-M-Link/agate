@@ -1,5 +1,6 @@
 package com.lazydevs.agate.ui.store
 
+import com.lazydevs.agate.ui.apps.PermissionReviewDialog
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -242,8 +243,18 @@ fun StoreCollectionScreen(title: String, state: CollectionState, onBack: () -> U
 // ---------- App detail ----------
 
 @Composable
-fun StoreAppScreen(state: StoreAppState, onBack: () -> Unit, onInstall: () -> Unit, onMessageShown: () -> Unit) {
+fun StoreAppScreen(
+    state: StoreAppState,
+    onBack: () -> Unit,
+    onInstall: () -> Unit,
+    onMessageShown: () -> Unit,
+    /** The permission dialog's answers, or null when it was cancelled. */
+    onAnswerReview: (Map<String, Boolean>?) -> Unit,
+) {
     val snackbar = remember { SnackbarHostState() }
+    state.review?.let { asks ->
+        PermissionReviewDialog(state.app?.title.orEmpty(), asks, onConfirm = { onAnswerReview(it) }, onDismiss = { onAnswerReview(null) })
+    }
     LaunchedEffect(state.message) { state.message?.let { snackbar.showSnackbar(it); onMessageShown() } }
     val app = state.app
     Scaffold(
