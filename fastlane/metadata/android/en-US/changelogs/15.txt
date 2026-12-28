@@ -1,0 +1,1 @@
+Apps that ask for a permission while running (for example Gridlock's calendar and weather complications) show a card in the Apps list to allow or deny it. Installing from the store now asks about the app's permissions first. Android and iOS.
