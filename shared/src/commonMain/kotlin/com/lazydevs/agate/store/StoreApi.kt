@@ -20,7 +20,7 @@ object StoreApi {
     private val json = Json { ignoreUnknownKeys = true; isLenient = true }
 
     fun homeUrl(source: StoreSource, kind: LockerAppKind, hardware: String?): String =
-        "${source.feedUrl}/v1/home/${if (kind == LockerAppKind.Watchface) "faces" else "apps"}" + query(hardware)
+        "${source.feedUrl}/v1/home/${kind.feedName}" + query(hardware)
 
     fun appUrl(source: StoreSource, id: String, hardware: String?): String = "${source.feedUrl}/v1/apps/id/$id" + query(hardware)
 
@@ -64,7 +64,7 @@ object StoreApi {
     fun searchRequest(source: StoreSource, query: String, kind: LockerAppKind?, hardware: String?, limit: Int = 30): SearchRequest {
         val tags = buildList {
             hardware?.let { add("""["$it"]""") }
-            kind?.let { add("""["${if (it == LockerAppKind.Watchface) "watchface" else "watchapp"}"]""") }
+            kind?.let { add("""["${it.tag}"]""") }
         }
         val params = buildString {
             append("query=").append(urlEncode(query))
@@ -91,7 +91,11 @@ object StoreApi {
             uuid = o.str("uuid").orEmpty(),
             title = o.str("title") ?: error("no title"),
             author = o.str("author").orEmpty(),
-            kind = if (o.str("type") == "watchface") LockerAppKind.Watchface else LockerAppKind.Watchapp,
+            kind = when (o.str("type")) {
+                "watchface" -> LockerAppKind.Watchface
+                "plugin" -> LockerAppKind.Plugin
+                else -> LockerAppKind.Watchapp
+            },
             iconUrl = image(o["icon_image"]),
             listImageUrl = image(o["list_image"]) ?: image(o["icon_image"]),
             screenshots = o["screenshot_images"]?.let { el -> (el as? JsonArray)?.mapNotNull { image(it) } }.orEmpty(),
@@ -118,4 +122,17 @@ object StoreApi {
 
     private fun JsonObject.str(key: String): String? = (this[key] as? JsonPrimitive)?.contentOrNull()
     private fun JsonPrimitive.contentOrNull(): String? = if (this is kotlinx.serialization.json.JsonNull) null else content
+}
+
+private val LockerAppKind.feedName get() = when (this) {
+    LockerAppKind.Watchface -> "faces"
+    LockerAppKind.Watchapp -> "apps"
+    LockerAppKind.Plugin -> "plugins"
+}
+
+/** The search index's type tag. "plugin" also matches watchapps and faces that carry a plugin, as the store's own Plugins page does. */
+private val LockerAppKind.tag get() = when (this) {
+    LockerAppKind.Watchface -> "watchface"
+    LockerAppKind.Watchapp -> "watchapp"
+    LockerAppKind.Plugin -> "plugin"
 }

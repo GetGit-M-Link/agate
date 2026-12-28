@@ -71,4 +71,18 @@ class StoreApiTest {
         assertEquals("https://appstore-api.repebble.com/api/v1/home/faces?platform=android&filter_hardware=true&hardware=gabbro", StoreApi.homeUrl(StoreSource.CORE, LockerAppKind.Watchface, "gabbro"))
         assertEquals("https://appstore-api.rebble.io/api/v1/apps/id/abc?platform=android&filter_hardware=true", StoreApi.appUrl(StoreSource.REBBLE, "abc", null))
     }
+
+    @Test
+    fun `plugins have their own feed, search tag and type, on the Core store only`() {
+        assertEquals(
+            "https://appstore-api.repebble.com/api/v1/home/plugins?platform=android&filter_hardware=true&hardware=emery",
+            StoreApi.homeUrl(StoreSource.CORE, LockerAppKind.Plugin, "emery"),
+        )
+        val r = StoreApi.searchRequest(StoreSource.CORE, "notes", LockerAppKind.Plugin, null)
+        assertTrue(r.body.contains("tagFilters=%5B%5B%22plugin%22%5D%5D"), r.body)
+        val hit = StoreApi.parseSearch("""{"hits":[{"objectID":"p1","title":"Checklist","type":"plugin"}]}""").single()
+        assertEquals(LockerAppKind.Plugin, hit.kind)
+        assertEquals(LockerAppKind.entries, StoreSource.CORE.kinds)
+        assertEquals(listOf(LockerAppKind.Watchface, LockerAppKind.Watchapp), StoreSource.REBBLE.kinds)
+    }
 }

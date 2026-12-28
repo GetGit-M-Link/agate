@@ -59,7 +59,12 @@ class StoreViewModel(private val repository: StoreRepository) : ViewModel() {
 
     fun setKind(k: LockerAppKind) { kind.value = k }
     fun setQuery(q: String) { query.value = q; if (q.isBlank()) results.value = null }
-    fun selectSource(id: String) = repository.selectSource(id)
+    fun selectSource(id: String) {
+        repository.selectSource(id)
+        // A store without plugins has no page for them.
+        val kinds = repository.sources.firstOrNull { it.id == id }?.kinds ?: return
+        if (kind.value !in kinds) kind.value = LockerAppKind.Watchface
+    }
     fun retry() { viewModelScope.launch { loadHome() } }
 
     private suspend fun loadHome() {

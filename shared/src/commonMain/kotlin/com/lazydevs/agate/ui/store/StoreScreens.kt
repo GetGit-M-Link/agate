@@ -91,12 +91,19 @@ fun StoreScreen(
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-                LockerAppKind.entries.forEachIndexed { i, k ->
+                val kinds = state.source?.kinds ?: listOf(LockerAppKind.Watchface, LockerAppKind.Watchapp)
+                kinds.forEachIndexed { i, k ->
                     SegmentedButton(
                         selected = state.kind == k,
                         onClick = { onKind(k) },
-                        shape = SegmentedButtonDefaults.itemShape(i, LockerAppKind.entries.size),
-                    ) { Text(stringResource(if (k == LockerAppKind.Watchface) Res.string.apps_watchfaces else Res.string.apps_watchapps)) }
+                        shape = SegmentedButtonDefaults.itemShape(i, kinds.size),
+                    ) {
+                        Text(stringResource(when (k) {
+                            LockerAppKind.Watchface -> Res.string.apps_watchfaces
+                            LockerAppKind.Watchapp -> Res.string.apps_watchapps
+                            LockerAppKind.Plugin -> Res.string.apps_plugins
+                        }))
+                    }
                 }
             }
             OutlinedTextField(
@@ -109,7 +116,11 @@ fun StoreScreen(
                     if (state.query.isNotEmpty()) IconButton(onClick = { onQuery("") }) { Icon(Icons.Filled.Close, contentDescription = stringResource(Res.string.action_clear)) }
                 },
                 placeholder = {
-                    Text(stringResource(if (state.kind == LockerAppKind.Watchface) Res.string.store_search_faces else Res.string.store_search_apps))
+                    Text(stringResource(when (state.kind) {
+                        LockerAppKind.Watchface -> Res.string.store_search_faces
+                        LockerAppKind.Watchapp -> Res.string.store_search_apps
+                        LockerAppKind.Plugin -> Res.string.store_search_plugins
+                    }))
                 },
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
             )

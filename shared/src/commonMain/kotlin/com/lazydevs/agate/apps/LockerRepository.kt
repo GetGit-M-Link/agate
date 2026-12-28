@@ -3,7 +3,12 @@ package com.lazydevs.agate.apps
 import kotlinx.coroutines.flow.Flow
 import kotlinx.io.files.Path
 
-enum class LockerAppKind { Watchface, Watchapp }
+enum class LockerAppKind {
+    Watchface,
+    Watchapp,
+    /** A pbw that only carries a phone-side plugin; it never goes to the watch. */
+    Plugin,
+}
 
 data class LockerAppRow(
     val id: String,

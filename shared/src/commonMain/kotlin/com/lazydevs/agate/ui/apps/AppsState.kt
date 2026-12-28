@@ -16,6 +16,7 @@ data class AppsState(
 ) {
     val watchfaces get() = apps.filter { it.kind == LockerAppKind.Watchface }.sortedBy { it.order }
     val watchapps get() = apps.filter { it.kind == LockerAppKind.Watchapp }.sortedBy { it.order }
+    val plugins get() = apps.filter { it.kind == LockerAppKind.Plugin }.sortedBy { it.title.lowercase() }
 }
 
 data class PendingInstall(val file: kotlinx.io.files.Path, val asks: List<PermissionAsk>)

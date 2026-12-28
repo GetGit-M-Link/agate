@@ -52,7 +52,8 @@ Everything a Pebble companion normally needs, with no account and no cloud of it
   uses for its estimates. The data stays on the phone.
 - **Apps**: browse and install from the public Core Devices and Rebble store feeds, sideload
   `.pbw` files with a permission review, reorder, check for updates, export and restore the
-  app list.
+  app list. Plugins (phone-side scripts from the Core Devices store) can be installed and
+  removed; ones that need a sign-in to a service or file access are not supported yet.
 - **Watch**: all synced watch settings, custom vibration patterns, language packs, and firmware
   updates straight from the PebbleOS releases on GitHub (or a `.pbz` you provide).
 - **Dictation** through whichever speech recognizer the phone uses by default, so on-device

@@ -28,7 +28,8 @@ class LibPebbleLockerRepository(
     override val apps: Flow<List<LockerAppRow>> = combine(
         locker.getLocker(AppType.Watchface, null, Int.MAX_VALUE),
         locker.getLocker(AppType.Watchapp, null, Int.MAX_VALUE),
-    ) { faces, apps -> (faces + apps).map { it.toRow() } }
+        locker.getLocker(AppType.Plugin, null, Int.MAX_VALUE),
+    ) { faces, apps, plugins -> (faces + apps + plugins).map { it.toRow() } }
 
     override suspend fun install(pbw: Path, granted: Map<String, Boolean>): InstallResult = try {
         if (locker.sideloadApp(pbw, granted = granted)) InstallResult.Installed
@@ -56,8 +57,9 @@ class LibPebbleLockerRepository(
         val watch = connection.devices.first().filterIsInstance<ConnectedPebbleDevice>().firstOrNull()
         locker.appConfigPageUrl(uuid)?.let { bundled ->
             // A page bundled in the pbw talks to the app's PebbleKit JS, which only runs while the
-            // app is open on the watch; the page waits for its "ready".
-            watch?.launchApp(uuid)
+            // app is open on the watch; the page waits for its "ready". A plugin has nothing to open.
+            val isPlugin = locker.getLockerApp(uuid).first()?.properties?.type == AppType.Plugin
+            if (!isPlugin) watch?.launchApp(uuid)
             return ConfigPage.Url(bundled)
         }
         if (watch == null) return ConfigPage.Unavailable("No watch connected")
@@ -113,7 +115,11 @@ private fun LockerWrapper.toRow() = LockerAppRow(
     title = properties.title,
     developer = properties.developerName,
     version = properties.version,
-    kind = if (properties.type == AppType.Watchface) LockerAppKind.Watchface else LockerAppKind.Watchapp,
+    kind = when (properties.type) {
+        AppType.Watchface -> LockerAppKind.Watchface
+        AppType.Watchapp -> LockerAppKind.Watchapp
+        AppType.Plugin -> LockerAppKind.Plugin
+    },
     sideloaded = (this as? LockerWrapper.NormalApp)?.sideloaded == true,
     system = this is LockerWrapper.SystemApp,
     configurable = (this as? LockerWrapper.NormalApp)?.configurable == true,

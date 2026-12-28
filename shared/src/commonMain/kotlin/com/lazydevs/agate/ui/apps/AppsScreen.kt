@@ -119,6 +119,7 @@ fun AppsContent(
     }
     val facesTitle = stringResource(Res.string.apps_watchfaces)
     val appsTitle = stringResource(Res.string.apps_watchapps)
+    val pluginsTitle = stringResource(Res.string.apps_plugins)
     Box(modifier.fillMaxSize()) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 24.dp)) {
             state.installing?.let { name ->
@@ -179,6 +180,10 @@ fun AppsContent(
             }
             section(facesTitle, state.watchfaces, state.updates.available, onLaunch, onConfigure, onMove, onUpdate) { removeTarget = it }
             section(appsTitle, state.watchapps, state.updates.available, onLaunch, onConfigure, onMove, onUpdate) { removeTarget = it }
+            if (state.plugins.isNotEmpty()) {
+                section(pluginsTitle, state.plugins, state.updates.available, onLaunch, onConfigure, onMove, onUpdate, onWatch = false) { removeTarget = it }
+                item { Hint(stringResource(Res.string.apps_plugins_hint)) }
+            }
             if (!state.loading && state.apps.isEmpty()) {
                 item { Hint(stringResource(Res.string.apps_empty)) }
             }
@@ -195,6 +200,8 @@ private fun LazyListScope.section(
     onConfigure: (String, String) -> Unit,
     onMove: (String, Int) -> Unit,
     onUpdate: (String) -> Unit,
+    /** False for plugins: they run on the phone, so there is nothing to open or order on the watch. */
+    onWatch: Boolean = true,
     onAskRemove: (String) -> Unit,
 ) {
     if (rows.isEmpty()) return
@@ -212,18 +219,22 @@ private fun LazyListScope.section(
                 update?.version?.let { stringResource(Res.string.apps_update_to, it) },
             ).joinToString(" · ").ifEmpty { null },
             leading = { LetterTile(app.title) },
-            onClick = { onLaunch(app.id) },
+            onClick = {
+                if (onWatch) onLaunch(app.id) else if (app.configurable) onConfigure(app.id, app.title) else menu = true
+            },
             trailing = {
                 Box {
                     IconButton(onClick = { menu = true }) {
                         Icon(Icons.Filled.MoreVert, contentDescription = stringResource(Res.string.action_more))
                     }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(Res.string.action_open_on_watch)) },
-                            leadingIcon = { Icon(Icons.Outlined.PlayArrow, contentDescription = null) },
-                            onClick = { menu = false; onLaunch(app.id) },
-                        )
+                        if (onWatch) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(Res.string.action_open_on_watch)) },
+                                leadingIcon = { Icon(Icons.Outlined.PlayArrow, contentDescription = null) },
+                                onClick = { menu = false; onLaunch(app.id) },
+                            )
+                        }
                         if (app.configurable) {
                             DropdownMenuItem(
                                 text = { Text(stringResource(Res.string.action_settings)) },
@@ -238,14 +249,14 @@ private fun LazyListScope.section(
                                 onClick = { menu = false; onUpdate(app.id) },
                             )
                         }
-                        if (i > 0) {
+                        if (onWatch && i > 0) {
                             DropdownMenuItem(
                                 text = { Text(stringResource(Res.string.action_move_up)) },
                                 leadingIcon = { Icon(Icons.Outlined.ArrowUpward, contentDescription = null) },
                                 onClick = { menu = false; onMove(app.id, -1) },
                             )
                         }
-                        if (i < rows.lastIndex) {
+                        if (onWatch && i < rows.lastIndex) {
                             DropdownMenuItem(
                                 text = { Text(stringResource(Res.string.action_move_down)) },
                                 leadingIcon = { Icon(Icons.Outlined.ArrowDownward, contentDescription = null) },
