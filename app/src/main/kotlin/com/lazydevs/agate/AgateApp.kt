@@ -4,6 +4,8 @@ import android.app.Application
 import android.content.Context
 import co.touchlab.kermit.Logger
 import com.lazydevs.agate.di.AppGraph
+import com.lazydevs.agate.plugins.registerAgatePlugins
+import kotlinx.coroutines.flow.map
 
 class AgateApp : Application() {
     lateinit var graph: AppGraph
@@ -15,6 +17,8 @@ class AgateApp : Application() {
         // Capture libpebble3's logs to a rolling file before anything logs (for 'Export logs').
         Logger.addLogWriter(graph.fileLogWriter)
         graph.connection.init()
+        // Plugins watchfaces expect from the phone app (complications, weather).
+        registerAgatePlugins(graph.connection.lib, graph.weatherRepository.state.map { it.fahrenheit })
     }
 }
 

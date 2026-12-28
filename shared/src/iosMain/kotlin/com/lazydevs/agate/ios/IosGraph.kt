@@ -47,6 +47,7 @@ import platform.Foundation.NSCachesDirectory
 import platform.Foundation.NSSearchPathForDirectoriesInDomains
 import platform.Foundation.NSUserDomainMask
 import platform.Foundation.NSUserDefaults
+import com.lazydevs.agate.plugins.registerAgatePlugins
 import kotlin.experimental.ExperimentalNativeApi
 import kotlin.native.ReportUnhandledExceptionHook
 import kotlin.native.setUnhandledExceptionHook
@@ -130,6 +131,8 @@ class IosGraph : AgateGraph {
         val ble = config.bleConfig.forAgateIos()
         if (ble != config.bleConfig) lib.updateConfig(config.copy(bleConfig = ble))
         connection.init()
+        // Plugins watchfaces expect from the phone app (complications, weather).
+        registerAgatePlugins(lib, weatherRepository.state.map { it.fahrenheit })
         weatherRepository.start(scope)
     }
 
