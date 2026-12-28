@@ -153,6 +153,9 @@ class WeatherPlugin(private val lib: LibPebble, private val fahrenheit: Flow<Boo
                 "low" to TEMPERATURE,
                 "condition" to listOf(SourceShapeNames.SHORT_TEXT, SourceShapeNames.LONG_TEXT),
                 "condition_code" to listOf(SourceShapeNames.LONG_TEXT),
+                "tomorrow_high" to TEMPERATURE,
+                "tomorrow_low" to TEMPERATURE,
+                "tomorrow_condition_code" to listOf(SourceShapeNames.LONG_TEXT),
                 "precipitation" to listOf(SourceShapeNames.NUMERIC_VALUE, SourceShapeNames.SHORT_TEXT),
                 "wind_speed" to listOf(SourceShapeNames.NUMERIC_VALUE, SourceShapeNames.SHORT_TEXT),
                 "wind_direction" to listOf(SourceShapeNames.NUMERIC_VALUE),
@@ -194,6 +197,9 @@ class WeatherPlugin(private val lib: LibPebble, private val fahrenheit: Flow<Boo
                     SourceShapeNames.LONG_TEXT to encode(LongTextShape(entry.forecastShort)),
                 ))
                 put("condition_code", mapOf(SourceShapeNames.LONG_TEXT to encode(LongTextShape(conditionCode(entry.currentWeatherType)))))
+                put("tomorrow_high", temperature(entry.tomorrowHighTemp, unit))
+                put("tomorrow_low", temperature(entry.tomorrowLowTemp, unit))
+                put("tomorrow_condition_code", mapOf(SourceShapeNames.LONG_TEXT to encode(LongTextShape(conditionCode(entry.tomorrowWeatherType)))))
                 entry.todayPrecipProbability?.let { put("precipitation", percent(it.toDouble())) }
                 entry.todayWindSpeed?.let { mph ->
                     val (speed, label) = if (imperial) mph.toDouble() to "mph" else mph * 1.609344 to "km/h"
